@@ -13,6 +13,7 @@ import re
 import shutil
 import subprocess
 import time
+from functools import lru_cache
 from pathlib import Path
 
 from agent_eyes import paths
@@ -88,6 +89,30 @@ def dimensions(path: Path) -> dict | None:
         return None
 
 
+# ImageMagick resolves font *names* through fontconfig, which a stock Homebrew
+# build on macOS often has nothing to give it — so `-font Helvetica` fails with
+# "unable to read font ''" and takes the whole overlay down with it. Absolute
+# paths always work, so look for a real file and skip the labels if there is
+# genuinely none. Lines without numbers still beat an exception.
+_FONT_CANDIDATES = (
+    "/System/Library/Fonts/Supplemental/Arial.ttf",
+    "/System/Library/Fonts/Supplemental/Verdana.ttf",
+    "/System/Library/Fonts/SFNSMono.ttf",
+    "/System/Library/Fonts/Menlo.ttc",
+    "/System/Library/Fonts/Helvetica.ttc",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+)
+
+
+@lru_cache(maxsize=1)
+def _draw_font() -> str | None:
+    for path in _FONT_CANDIDATES:
+        if Path(path).exists():
+            return path
+    return None
+
+
 def grid(src: Path, dest: Path | None = None, step: int = 100) -> dict:
     """Overlay a labelled coordinate grid.
 
@@ -118,18 +143,26 @@ def grid(src: Path, dest: Path | None = None, step: int = 100) -> dict:
                     f"stroke-width {2 if heavy else 1} line 0,{y} {w},{y}")
 
     cmd = ["magick", str(src), "-fill", "none", "-draw", " ".join(draw)]
-    labels: list[str] = ["stroke none", "fill #ff0080"]
-    for x in range(step * 5, w, step * 5):
-        for y in range(step * 5, h, step * 5):
-            labels.append(f"text {x + 4},{y + 16} '{x},{y}'")
-    cmd += ["-pointsize", "13", "-draw", " ".join(labels), str(dest)]
+    font = _draw_font()
+    if font:
+        labels: list[str] = ["stroke none", "fill #ff0080"]
+        for x in range(step * 5, w, step * 5):
+            for y in range(step * 5, h, step * 5):
+                labels.append(f"text {x + 4},{y + 16} '{x},{y}'")
+        cmd += ["-font", font, "-pointsize", "13", "-draw", " ".join(labels)]
+    cmd += [str(dest)]
 
     p = _run(cmd, timeout=120)
     if p.returncode != 0:
         raise ScreenError(f"grid overlay failed: {p.stderr.strip()[:300]}")
-    return {"file": str(dest), "source": str(src), "step": step,
-            "dimensions": {"w": w, "h": h},
-            "note": "Grid labels are absolute screen coordinates — usable directly with `spooky real click X,Y` if it is installed."}
+    out = {"file": str(dest), "source": str(src), "step": step,
+           "dimensions": {"w": w, "h": h},
+           "note": "Grid labels are absolute screen coordinates — usable directly with `spooky real click X,Y` if it is installed."}
+    if not font:
+        out["note"] = ("Lines only — no usable font was found for the labels, so read "
+                       "coordinates off the heavy lines every " + str(step * 5) + "px. "
+                       "`brew install imagemagick --with-fontconfig` or install any TTF to get numbers.")
+    return out
 
 
 # Agent Eyes does not send input. There is no click(), no type(), no key() —

@@ -1,0 +1,5 @@
+# Agent Eyes — https://jumpsy.github.io/agent-eyes/
+User-agent: *
+Allow: /
+
+Sitemap: https://jumpsy.github.io/agent-eyes/sitemap.xml

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://jumpsy.github.io/agent-eyes/</loc>
+    <lastmod>2026-08-19</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://jumpsy.github.io/agent-eyes/img/og.jpg</image:loc>
+      <image:title>Agent Eyes</image:title>
+      <image:caption>A page captured by Agent Eyes, beside the same capture under a labelled coordinate grid.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://jumpsy.github.io/agent-eyes/img/capture.jpg</image:loc>
+      <image:caption>A desktop viewport screenshot written by `agent-eyes see`.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://jumpsy.github.io/agent-eyes/img/grid.jpg</image:loc>
+      <image:caption>The same screenshot with a labelled coordinate grid drawn over it.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://jumpsy.github.io/agent-eyes/img/components.jpg</image:loc>
+      <image:caption>UI components cropped out of a capture: cards, a form, and navigation.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://jumpsy.github.io/agent-eyes/img/mobile.jpg</image:loc>
+      <image:caption>The same page captured at a mobile viewport.</image:caption>
+    </image:image>
+  </url>
+</urlset>

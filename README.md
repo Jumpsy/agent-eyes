@@ -8,6 +8,23 @@ the design system pulled out of the live CSSOM, every icon and asset, and the UI
 broken into parts. On any website, and on your own screen.
 </p>
 
+<p align="center">
+<a href="https://jumpsy.github.io/agent-eyes/"><strong>jumpsy.github.io/agent-eyes</strong></a>
+&nbsp;·&nbsp;
+<a href="#install">Install</a>
+&nbsp;·&nbsp;
+<a href="#it-doesnt-say-no">When a page fights back</a>
+&nbsp;·&nbsp;
+<a href="#changed-your-mind">Uninstall</a>
+</p>
+
+<p align="center">
+<img src="docs/img/capture.jpg" width="820"
+     alt="A web page captured by Agent Eyes — the viewport screenshot it writes to disk for an agent to open.">
+</p>
+
+<p align="center"><sub><code>agent-eyes see https://astro.build --intent design</code> — one of the eight screens it wrote</sub></p>
+
 ---
 
 ## Install
@@ -60,6 +77,13 @@ linear.app/
 └── states/                # hover, focus, open menus, modals
 ```
 
+<p align="center">
+<img src="docs/img/components.jpg" width="820"
+     alt="Six UI components cropped out of one capture: four feature cards, a sign-up form, and the navigation wordmark.">
+</p>
+
+<p align="center"><sub><code>components/</code> — 6 of the 23 it cut out of that page</sub></p>
+
 Screenshots land on disk as PNGs, so an agent with a file-reading tool can
 **look at them** — full-page shots also come as downscaled slices, because a
 2880×21796 PNG is not something a model can take in. Design tokens come out of
@@ -87,6 +111,13 @@ agent-eyes screen --grid          # screenshot with a labelled coordinate overla
 agent-eyes record --seconds 8     # film the screen, then split it into frames
 agent-eyes describe shots/*.png   # a local vision model summarises them, free
 ```
+
+<p align="center">
+<img src="docs/img/grid.jpg" width="820"
+     alt="The same capture with a coordinate grid drawn over it: fine lines every 100 pixels, heavy magenta lines and x,y labels every 500.">
+</p>
+
+<p align="center"><sub><code>--grid</code> — fine lines every 100px, a heavy labelled one every 500, so an agent has something to aim at</sub></p>
 
 For the things a headless browser cannot reach: native apps, logged-in desktop
 sessions, whatever you are pointing at. `describe` is there so a local model
@@ -136,9 +167,30 @@ machine that uses Playwright. Add `--yes` to skip both prompts.
 
 Leaving should be as easy as arriving.
 
+## Every command
+
+| | |
+|---|---|
+| `agent-eyes see URL` | Look at a web page: screenshots, design tokens, assets, UI anatomy. |
+| `agent-eyes screen` | Capture the screen — a display, a region, or a window you pick. |
+| `agent-eyes grid IMAGE` | Overlay a coordinate grid on an image so an agent can aim clicks. |
+| `agent-eyes record` | Film the screen, then break it into frames you can actually read. |
+| `agent-eyes frames VIDEO` | Pull stills out of any video. |
+| `agent-eyes describe IMAGES` | Have a local model look at images so Claude does not have to. |
+| `agent-eyes get URLS` | Download files, then check what actually arrived. |
+| `agent-eyes scan PATH` | Check files already on disk — one file or a whole directory. |
+| `agent-eyes doctor` | What can this machine actually see and do, right now. |
+| `agent-eyes setup` | Grant the permissions Agent Eyes needs — one pane at a time, verified. |
+| `agent-eyes models` | See which local models are available, and pick one. |
+| `agent-eyes install-browsers` | Download the browser engines Agent Eyes drives. |
+
+`see` takes an `--intent` — `quick`, `clone`, `brand`, `design`, `responsive`
+or `full` — which picks the capture recipe rather than making you name
+breakpoints and themes. Every command takes `--json`.
+
 ## Status
 
-Early. Building in the open — see [CHANGELOG.md](CHANGELOG.md).
+Early — 0.1.0. Building in the open — see [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

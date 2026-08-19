@@ -1,0 +1,1023 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Eyes</title>
+<meta name="description" content="Agent Eyes gives an AI agent real vision: screenshots it can look at, the design system pulled out of the live CSSOM, every asset checked on arrival, and the UI broken into parts. One command, on any website and on your own screen.">
+<meta name="author" content="Jumpsy">
+<meta name="keywords" content="ai agent vision, screenshot tool, design tokens, cssom extraction, web scraping screenshots, computer use, claude code, agent tooling, playwright, macos screen capture, ui cloning, competitive research">
+<link rel="canonical" href="https://jumpsy.github.io/agent-eyes/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Agent Eyes">
+<meta property="og:title" content="Agent Eyes — your agent can read the internet, it still can't see it">
+<meta property="og:description" content="Real vision for an AI agent: screenshots it can look at, design tokens out of the live CSSOM, every asset checked on arrival. One command, any website, and your own screen.">
+<meta property="og:url" content="https://jumpsy.github.io/agent-eyes/">
+<meta property="og:image" content="https://jumpsy.github.io/agent-eyes/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Agent Eyes: a captured screenshot of astro.build beside the same shot under a labelled coordinate grid.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Agent Eyes — real vision for an AI agent">
+<meta name="twitter:description" content="Screenshots it can look at, design tokens out of the live CSSOM, every asset checked on arrival. One command.">
+<meta name="twitter:image" content="https://jumpsy.github.io/agent-eyes/img/og.jpg">
+
+<meta name="theme-color" content="#EDEFF2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A0D11" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%91%81%EF%B8%8F%3C/text%3E%3C/svg%3E">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;700&display=swap">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Agent Eyes",
+      "alternateName": "agent-eyes",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "macOS, Linux",
+      "url": "https://jumpsy.github.io/agent-eyes/",
+      "downloadUrl": "https://github.com/Jumpsy/agent-eyes",
+      "softwareVersion": "0.1.0",
+      "description": "A command line tool that gives an AI agent real vision: full-page and viewport screenshots, design tokens read out of the live CSSOM, cropped UI components, every downloaded asset inspected before it is handed over, plus screen capture and recording on macOS.",
+      "featureList": [
+        "Screenshots an agent can actually look at, sliced small enough to read",
+        "Design tokens read from the live CSSOM, not guessed from a picture",
+        "UI cropped into nav, hero, buttons, cards and forms",
+        "Every downloaded file inspected and quarantined if it lies about what it is",
+        "Screen capture with a labelled coordinate grid",
+        "Screen recording split into readable frames",
+        "Local vision models describe images so the agent spends no tokens looking",
+        "Escalating capture ladder that hands off instead of failing"
+      ],
+      "license": "https://opensource.org/licenses/MIT",
+      "author": { "@type": "Person", "name": "Jumpsy" },
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What permission does Agent Eyes need?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Screen Recording, and only that. Agent Eyes cannot send input, so it has no use for Accessibility and never asks for it. `agent-eyes setup` opens the pane, names the one row to switch on, and then proves the permission works by taking a real screenshot with it." }
+        },
+        {
+          "@type": "Question",
+          "name": "Where do the design tokens come from?",
+          "acceptedAnswer": { "@type": "Answer", "text": "The live CSSOM of the rendered page — computed colours, type sizes, weights, spacing, radii, shadows and declared custom properties, each with the count of elements using it and a sample selector. They are read, not sampled from a picture, and they survive cross-origin stylesheets that browsers refuse to expose to the page itself." }
+        },
+        {
+          "@type": "Question",
+          "name": "What happens when a site blocks it?",
+          "acceptedAnswer": { "@type": "Answer", "text": "It climbs a ladder: stealth browser, then Cloudflare solving, then real Chrome, then a persistent profile, then attaching to a browser you already have open, then a shared path where a window opens and you clear one gate. Every rung is verified against the extraction, because a challenge page returns HTTP 200 all day long. If it truly needs you it exits 75 with a concrete next step — a handoff, not a failure." }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it safe to let an agent download files?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Every file Agent Eyes downloads is inspected before it is handed over: what the bytes really are versus what the name claimed, executables in disguise, SVGs carrying script, macro documents, archives that write outside the folder you unpack them into, plus clamav when the machine has it. Anything dangerous is renamed .quarantined and stripped of execute permission rather than deleted." }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I uninstall Agent Eyes?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Run ./uninstall.sh. It lists what it is about to delete — the state directory, the virtualenv, the symlink, the Claude Code skill — waits for a yes, and names each thing as it goes. The shared Playwright browser cache is asked about separately because other software on the machine uses it too." }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+<style>
+/* ---------------------------------------------------------------- tokens */
+:root{
+  --paper:#EDEFF2;
+  --card:#FFFFFF;
+  --sunk:#E0E4E9;
+  --ink:#0D1116;
+  --muted:#57626D;
+  --line:#D2D7DD;
+  --rule:#B9C0C8;
+  --lens:#C10062;
+  --lens-soft:#FBE4EF;
+  --clean:#0B6E78;
+  --clean-soft:#DDF0F1;
+  --plate:#0A0D12;
+  --plate-fg:#D9E0E7;
+  --plate-dim:#78838F;
+  --plate-line:#212932;
+  --mat:#0A0D12;
+  --shadow:0 1px 1px rgba(13,17,22,.04), 0 18px 40px -26px rgba(13,17,22,.35);
+  --chip-ink:#0D1116;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0A0D11;
+    --card:#131920;
+    --sunk:#0E1319;
+    --ink:#E4E9ED;
+    --muted:#8D99A5;
+    --line:#222B34;
+    --rule:#333E49;
+    --lens:#FF4D9B;
+    --lens-soft:#2A1020;
+    --clean:#3FD2C7;
+    --clean-soft:#0C2427;
+    --plate:#05070A;
+    --plate-fg:#D9E0E7;
+    --plate-dim:#78838F;
+    --plate-line:#1A222A;
+    --mat:#05070A;
+    --shadow:0 1px 1px rgba(0,0,0,.4), 0 18px 40px -26px rgba(0,0,0,.8);
+    --chip-ink:#E4E9ED;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0A0D11;
+  --card:#131920;
+  --sunk:#0E1319;
+  --ink:#E4E9ED;
+  --muted:#8D99A5;
+  --line:#222B34;
+  --rule:#333E49;
+  --lens:#FF4D9B;
+  --lens-soft:#2A1020;
+  --clean:#3FD2C7;
+  --clean-soft:#0C2427;
+  --plate:#05070A;
+  --plate-fg:#D9E0E7;
+  --plate-dim:#78838F;
+  --plate-line:#1A222A;
+  --mat:#05070A;
+  --shadow:0 1px 1px rgba(0,0,0,.4), 0 18px 40px -26px rgba(0,0,0,.8);
+  --chip-ink:#E4E9ED;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"Public Sans","Helvetica Neue",Helvetica,Arial,sans-serif;
+  font-size:17px;
+  line-height:1.62;
+  -webkit-font-smoothing:antialiased;
+}
+img{max-width:100%;display:block}
+a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--rule)}
+a:hover{border-bottom-color:var(--lens);color:var(--lens)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--lens);outline-offset:3px}
+code,kbd,pre{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+
+.wrap{width:min(1060px,100% - 48px);margin-inline:auto}
+@media (max-width:640px){ .wrap{width:min(1060px,100% - 32px)} }
+
+/* ---------------------------------------------------------------- masthead */
+.mast{
+  border-bottom:1px solid var(--line);
+  background:var(--card);
+  position:sticky;top:0;z-index:20;
+}
+.mast .wrap{display:flex;align-items:center;gap:18px;min-height:58px}
+.mark{
+  font-family:"Fraunces",Georgia,serif;
+  font-weight:700;font-size:19px;letter-spacing:-.015em;
+  border-bottom:0;white-space:nowrap;
+}
+.mark:hover{color:var(--ink)}
+.mast nav{margin-left:auto;display:flex;align-items:center;gap:20px;white-space:nowrap}
+.mast nav a{
+  font-family:"IBM Plex Mono",monospace;font-size:12.5px;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:0;
+}
+.mast nav a:hover{color:var(--lens)}
+@media (max-width:900px){ .mast nav a.opt{display:none} }
+@media (max-width:620px){ .mast nav a{display:none} .mast nav a:last-child{display:inline} }
+
+/* ---------------------------------------------------------------- hero */
+.hero{padding:74px 0 8px}
+.kicker{
+  font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--lens);margin:0 0 22px;
+}
+.hero h1{
+  font-family:"Fraunces",Georgia,serif;
+  font-weight:700;
+  font-size:clamp(40px,6.2vw,74px);
+  line-height:1.02;
+  letter-spacing:-.028em;
+  margin:0 0 24px;
+  max-width:15ch;
+  text-wrap:balance;
+}
+.hero h1 em{font-style:italic;font-weight:300;color:var(--lens)}
+.lede{
+  font-size:clamp(18px,2.1vw,21px);
+  color:var(--muted);
+  max-width:58ch;
+  margin:0 0 30px;
+}
+.lede strong{color:var(--ink);font-weight:500}
+.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px}
+.btn{
+  display:inline-block;padding:11px 20px;border:1px solid var(--ink);
+  background:var(--ink);color:var(--paper);border-bottom:1px solid var(--ink);
+  font-weight:700;font-size:15px;
+}
+.btn:hover{background:var(--lens);border-color:var(--lens);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--rule)}
+.btn.ghost:hover{background:transparent;color:var(--lens);border-color:var(--lens)}
+
+/* ---------------------------------------------------------------- swatch wall */
+.wall{margin:44px 0 8px;border:1px solid var(--line);background:var(--card)}
+.wall-strip{display:flex;height:92px}
+.wall-strip span{flex:1}
+.wall-foot{
+  display:flex;flex-wrap:wrap;gap:4px 22px;
+  padding:11px 14px;border-top:1px solid var(--line);
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--muted);
+}
+.wall-foot b{color:var(--ink);font-weight:500}
+
+/* ---------------------------------------------------------------- sections */
+.sec{padding:70px 0 6px}
+.sec-head{border-top:1px solid var(--rule);padding-top:16px;margin-bottom:30px}
+.eyebrow{
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--lens);margin:0 0 14px;
+}
+.sec h2{
+  font-family:"Fraunces",Georgia,serif;font-weight:700;
+  font-size:clamp(27px,3.5vw,40px);line-height:1.1;letter-spacing:-.02em;
+  margin:0 0 14px;max-width:22ch;text-wrap:balance;
+}
+.sec h3{
+  font-family:"Fraunces",Georgia,serif;font-weight:700;
+  font-size:20px;line-height:1.25;letter-spacing:-.012em;margin:0 0 8px;
+}
+.sec p{max-width:66ch;margin:0 0 18px;color:var(--muted)}
+.sec p strong{color:var(--ink);font-weight:500}
+.sec p code, li code, dd code{
+  font-size:.88em;background:var(--sunk);padding:1.5px 5px;color:var(--ink);
+}
+
+/* ---------------------------------------------------------------- plates */
+figure.plate{margin:26px 0 30px;border:1px solid var(--line);background:var(--mat)}
+figure.plate img{width:100%}
+figure.plate figcaption{
+  display:flex;flex-wrap:wrap;gap:4px 20px;justify-content:space-between;
+  padding:10px 14px;border-top:1px solid var(--plate-line);
+  background:var(--plate);color:var(--plate-dim);
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;line-height:1.5;
+}
+figure.plate figcaption .f{color:var(--plate-fg)}
+figure.plate figcaption .d{white-space:nowrap}
+.plate-pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.plate-pair figure{margin:26px 0 30px}
+@media (max-width:760px){ .plate-pair{grid-template-columns:1fr;gap:0} }
+
+/* ---------------------------------------------------------------- terminal */
+.term{
+  margin:26px 0 30px;background:var(--plate);border:1px solid var(--plate-line);
+  overflow:hidden;
+}
+.term-bar{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 13px;border-bottom:1px solid var(--plate-line);
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--plate-dim);
+  letter-spacing:.04em;
+}
+.term-bar i{width:8px;height:8px;border-radius:50%;background:#333C46;display:inline-block}
+.term-bar i:first-child{background:var(--lens)}
+.term-bar span{margin-left:6px}
+.term pre{
+  margin:0;padding:16px 18px;overflow-x:auto;
+  color:var(--plate-fg);font-size:13px;line-height:1.62;
+  white-space:pre;
+}
+.term pre b{color:#fff;font-weight:500}
+.term pre .p{color:var(--lens);font-weight:500}
+.term pre .g{color:var(--clean)}
+.term pre .c{color:var(--plate-dim)}
+.term pre .w{color:#E8B84B}
+.term pre .r{color:#FF6B6B}
+
+/* ---------------------------------------------------------------- data */
+.tokens{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:1px;background:var(--line);border:1px solid var(--line);margin:26px 0 12px;
+}
+@media (max-width:760px){ .tokens{grid-template-columns:repeat(2,1fr)} }
+.tok{background:var(--card);padding:0}
+.tok .sw{height:56px;border-bottom:1px solid var(--line)}
+.tok .meta{padding:9px 11px 11px;font-family:"IBM Plex Mono",monospace;font-size:11.5px}
+.tok .hex{color:var(--chip-ink);font-weight:600;display:block;margin-bottom:3px}
+.tok .use{color:var(--muted);display:block;line-height:1.45}
+.scale{
+  border:1px solid var(--line);background:var(--card);margin:26px 0 12px;
+  font-family:"IBM Plex Mono",monospace;font-size:12.5px;
+}
+.scale div{
+  display:flex;align-items:baseline;gap:14px;padding:9px 14px;
+  border-bottom:1px solid var(--line);
+}
+.scale div:last-child{border-bottom:0}
+.scale .k{width:106px;flex:none;color:var(--muted);font-size:11.5px;letter-spacing:.05em;text-transform:uppercase}
+.scale .v{color:var(--ink);word-break:break-word}
+.scale .n{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
+@media (max-width:560px){ .scale .n{display:none} }
+.cap{
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--muted);
+  margin:-2px 0 26px;max-width:88ch;line-height:1.62;
+}
+
+/* ---------------------------------------------------------------- cards */
+.cards{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+  gap:1px;background:var(--line);border:1px solid var(--line);margin:26px 0 12px;
+}
+.cards article{background:var(--card);padding:22px 22px 24px}
+.cards p{margin:0;font-size:15.5px;color:var(--muted)}
+.cards .n{
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--lens);display:block;margin-bottom:10px;
+}
+
+/* ---------------------------------------------------------------- ladder */
+.ladder{margin:26px 0 14px;border:1px solid var(--line);background:var(--card)}
+.ladder div{
+  display:flex;gap:16px;align-items:baseline;padding:13px 16px;
+  border-bottom:1px solid var(--line);
+}
+.ladder div:last-child{border-bottom:0}
+.ladder .r{
+  font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--ink);
+  width:172px;flex:none;font-weight:500;
+}
+.ladder .t{color:var(--muted);font-size:15px}
+.ladder div:last-child .r{color:var(--lens)}
+@media (max-width:640px){
+  .ladder div{flex-direction:column;gap:4px}
+  .ladder .r{width:auto}
+}
+
+/* ---------------------------------------------------------------- table */
+.tablewrap{overflow-x:auto;margin:26px 0 12px;border:1px solid var(--line);background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{text-align:left;padding:10px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+th{
+  font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--muted);font-weight:500;
+  background:var(--sunk);
+}
+tbody tr:last-child td{border-bottom:0}
+td.cmd{
+  font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--ink);
+  white-space:nowrap;font-weight:500;
+}
+td.what{color:var(--muted);font-size:15px}
+
+/* ---------------------------------------------------------------- note */
+.note{
+  border-left:3px solid var(--clean);background:var(--clean-soft);
+  padding:16px 20px;margin:26px 0;
+}
+.note p{margin:0;color:var(--ink);font-size:15.5px;max-width:64ch}
+.note p + p{margin-top:10px}
+.note .lbl{
+  font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--clean);display:block;margin-bottom:8px;
+}
+.warn{border-left-color:var(--lens);background:var(--lens-soft)}
+.warn .lbl{color:var(--lens)}
+
+/* ---------------------------------------------------------------- pair */
+.split{display:grid;grid-template-columns:1.05fr .95fr;gap:34px;align-items:start}
+@media (max-width:820px){ .split{grid-template-columns:1fr;gap:0} }
+
+/* ---------------------------------------------------------------- footer */
+.foot{
+  margin-top:76px;border-top:1px solid var(--rule);background:var(--card);
+  padding:38px 0 46px;
+}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:26px 44px;align-items:baseline}
+.foot p{margin:0;color:var(--muted);font-size:14.5px}
+.foot .fmark{
+  font-family:"Fraunces",Georgia,serif;font-weight:700;font-size:18px;
+  letter-spacing:-.015em;color:var(--ink);
+}
+.foot nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:20px}
+.foot nav a{font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--muted);border-bottom:0}
+.foot nav a:hover{color:var(--lens)}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation:none !important;transition:none !important;scroll-behavior:auto !important}
+}
+</style>
+</head>
+<body>
+
+<header class="mast">
+  <div class="wrap">
+    <a class="mark" href="#top">👁 Agent Eyes</a>
+    <nav>
+      <a href="#sees">What it returns</a>
+      <a href="#tokens" class="opt">Tokens</a>
+      <a href="#screen" class="opt">Your screen</a>
+      <a href="#ladder">When it's blocked</a>
+      <a href="https://github.com/Jumpsy/agent-eyes">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ============================================================ hero -->
+<section class="hero">
+  <div class="wrap">
+    <p class="kicker">A command line tool · MIT · macOS and Linux</p>
+    <h1>Your agent can read the internet. It still <em>can't see it.</em></h1>
+    <p class="lede">Every research tool an agent has returns text. Ask it what a
+    product looks like and it gets a wall of prose about a thing it has never
+    laid eyes on. <strong>Agent Eyes returns pictures it can open, the design
+    system read out of the live page, and every asset checked before it is
+    handed over.</strong></p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/Jumpsy/agent-eyes">Clone it on GitHub</a>
+      <a class="btn ghost" href="#install">One command to install</a>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="wall">
+      <div class="wall-strip" aria-hidden="true">
+        <span style="background:#bfc1c9"></span>
+        <span style="background:#f2f6fa"></span>
+        <span style="background:#eef0f9"></span>
+        <span style="background:#ffffff"></span>
+        <span style="background:rgba(133,139,152,.20)"></span>
+        <span style="background:#54b9ff"></span>
+        <span style="background:#0c0f19"></span>
+        <span style="background:#4bf3c8"></span>
+      </div>
+      <p class="wall-foot">
+        <span><b>agent-eyes see https://astro.build</b></span>
+        <span>8 colours, in use order</span>
+        <span>190 declared tokens</span>
+        <span>read from the live CSSOM, not sampled from the picture</span>
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ what it returns -->
+<section class="sec" id="sees">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">One command</p>
+      <h2>A directory the agent can actually read</h2>
+    </div>
+
+    <p>Everything on this page is real output. The screenshots, the colour
+    values, the counts — all of it came out of a single run against
+    <code>astro.build</code>, unedited except for a crop and a rescale.</p>
+
+    <div class="term">
+      <div class="term-bar"><i></i><i></i><i></i><span>agent-eyes see</span></div>
+<pre><span class="p">$</span> agent-eyes see https://astro.build --intent design
+
+  <b>👁  Astro</b>
+     https://astro.build
+
+  saw it via   <span class="g">stealth</span> — Headless stealth browser with a real fingerprint
+  wrote        ~/.agent-eyes/captures/astro.build
+
+  screens      8
+  components   23
+  assets       36 images · 42 icons · 5 logos · 3 fonts
+  checked      86 files · <span class="g">✓ all clean</span>
+
+  colors       #bfc1c9 #f2f6fa #eef0f9 #ffffff #858b98@0.20 #54b9ff #0c0f19 #4bf3c8
+  fonts        ui-sans-serif, ui-monospace, Obviously
+  spacing      2px 4px 8px 10px 12px 16px 20px 21.5px
+  tokens       190 CSS custom properties
+
+  look at these to actually see it:
+    <span class="c">…/screens/desktop-full-readable-01.jpg</span>
+    <span class="c">…/screens/desktop-full-readable-02.jpg</span>
+    <span class="c">…/screens/mobile-full-readable-01.jpg</span>
+    <span class="c">…/screens/mobile-full-readable-02.jpg</span>
+    <span class="c">…/screens/mobile-full-readable-03.jpg</span>
+    <span class="c">…/screens/mobile-full-readable-04.jpg</span>
+</pre>
+    </div>
+
+    <p>The last block is the part that matters. <strong>A manifest that only
+    lists JSON teaches an agent to reason about a design it never looked
+    at</strong> — so <code>manifest.json</code> opens with a
+    <code>read_this_first</code> block naming the images, and says in plain
+    words that they are images and should be opened.</p>
+
+    <figure class="plate">
+      <img src="img/capture.jpg" width="1600" height="656" loading="lazy"
+           alt="The astro.build home page as captured by Agent Eyes: dark violet hero reading 'The web framework for content-driven websites', with the navigation bar above and the Get Started button below.">
+      <figcaption>
+        <span class="f">screens/desktop-viewport.png</span>
+        <span class="d">2880 × 1800 · cropped for this page</span>
+      </figcaption>
+    </figure>
+
+    <div class="split">
+      <div>
+        <h3>Full pages, cut down to a size a model can take in</h3>
+        <p>A full-page shot of a marketing site is routinely 5228 × 17682. No
+        model takes that in. Agent Eyes writes the original and, beside it,
+        downscaled slices named <code>-readable-01.jpg</code>,
+        <code>-02</code>, and so on — the same page, in pieces that survive
+        being looked at.</p>
+        <h3>Both themes, both widths</h3>
+        <p>Desktop and mobile, light and dark, in one pass. When a site ignores
+        the dark preference you get identical files rather than an invented
+        difference — the shots are what the browser rendered, nothing more.</p>
+      </div>
+      <figure class="plate">
+        <img src="img/mobile.jpg" width="600" height="862" loading="lazy"
+             alt="The same Astro home page captured at a 780-pixel mobile viewport, with the hamburger menu and stacked headline.">
+        <figcaption>
+          <span class="f">screens/mobile-viewport.png</span>
+          <span class="d">780 × 1688</span>
+        </figcaption>
+      </figure>
+    </div>
+
+    <h3>The interface, taken apart</h3>
+    <p>Navigation, heroes, buttons, cards, inputs and forms are cropped out as
+    their own PNGs, so an agent asked to rebuild one component looks at that
+    component instead of hunting for it inside a seventeen-thousand-pixel
+    screenshot.</p>
+
+    <figure class="plate">
+      <img src="img/components.jpg" width="1400" height="771" loading="lazy"
+           alt="Six component crops from the same capture: four dark feature cards, a newsletter sign-up form, and the Astro wordmark from the navigation bar.">
+      <figcaption>
+        <span class="f">components/ — 6 of 23</span>
+        <span class="d">card ×4 · form ×1 · nav ×1</span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================================================ tokens -->
+<section class="sec" id="tokens">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">design.json</p>
+      <h2>Read from the page, not guessed from a picture</h2>
+    </div>
+
+    <p>Colour picked off a screenshot is a colour after JPEG, after blending,
+    after the browser's own gamma. Agent Eyes reads the computed styles of the
+    rendered document instead, so every value below is the value the page
+    actually declares — with how many elements use it, and a real selector to
+    go and look at.</p>
+
+    <div class="tokens">
+      <div class="tok"><div class="sw" style="background:#bfc1c9"></div>
+        <div class="meta"><span class="hex">#bfc1c9</span><span class="use">text · 64 uses<br>span.sr-only</span></div></div>
+      <div class="tok"><div class="sw" style="background:#f2f6fa"></div>
+        <div class="meta"><span class="hex">#f2f6fa</span><span class="use">text · 50 uses<br>span.sr-only</span></div></div>
+      <div class="tok"><div class="sw" style="background:#eef0f9"></div>
+        <div class="meta"><span class="hex">#eef0f9</span><span class="use">text, border · 42<br>div.code</span></div></div>
+      <div class="tok"><div class="sw" style="background:#ffffff"></div>
+        <div class="meta"><span class="hex">#ffffff</span><span class="use">text, background · 41<br>a.skip-link.w-fit</span></div></div>
+      <div class="tok"><div class="sw" style="background:#54b9ff"></div>
+        <div class="meta"><span class="hex">#54b9ff</span><span class="use">text · 19 uses<br>span</span></div></div>
+      <div class="tok"><div class="sw" style="background:#0c0f19"></div>
+        <div class="meta"><span class="hex">#0c0f19</span><span class="use">background · 18<br>a.skip-link.w-fit</span></div></div>
+      <div class="tok"><div class="sw" style="background:#4bf3c8"></div>
+        <div class="meta"><span class="hex">#4bf3c8</span><span class="use">text · 18 uses<br>span</span></div></div>
+      <div class="tok"><div class="sw" style="background:#d83333"></div>
+        <div class="meta"><span class="hex">#d83333</span><span class="use">background · 10<br>div.size-[18px]</span></div></div>
+    </div>
+    <p class="cap">Eight of the colours in design.json — each with its value, how many
+    elements use it, the roles it plays, and a selector to go and look at. The
+    full file also splits them into background, text and border sets.</p>
+
+    <div class="scale">
+      <div><span class="k">Type sizes</span><span class="v">12px · 13.5px · 14px · 16px · 18px · 24px</span><span class="n">6</span></div>
+      <div><span class="k">Weights</span><span class="v">300 · 400 · 600 · 700</span><span class="n">4</span></div>
+      <div><span class="k">Spacing</span><span class="v">2 · 4 · 8 · 10 · 12 · 16 · 20 · 21.5 · 24 · 32 · 80px</span><span class="n">11</span></div>
+      <div><span class="k">Radii</span><span class="v">7.5px · 8px · 12px · 16px · 20px · 24px · 9999px</span><span class="n">8</span></div>
+      <div><span class="k">Font faces</span><span class="v">Obviously (100–1000) · Inter (300–600) · MDIO (400), plus fallbacks</span><span class="n">6</span></div>
+      <div><span class="k">Breakpoints</span><span class="v">640 · 768 · 1024 · 1280 · 1536px, and prefers-reduced-motion</span><span class="n">10</span></div>
+      <div><span class="k">Gradients</span><span class="v">linear-gradient(83.21deg, rgb(50, 69, 255) 0%, rgb(184, 69, 237) 100%) …</span><span class="n">12</span></div>
+      <div><span class="k">Custom props</span><span class="v">190 declared CSS custom properties, resolved</span><span class="n">190</span></div>
+    </div>
+    <p class="cap">One run. The self-hosted faces come back with their real
+    <code>@font-face</code> descriptors and source URLs — including the ones a
+    browser refuses to expose to page script because the stylesheet is
+    cross-origin.</p>
+  </div>
+</section>
+
+<!-- ============================================================ downloads -->
+<section class="sec" id="checked">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">get · scan</p>
+      <h2>Downloading is the easy half. Knowing what arrived is not.</h2>
+    </div>
+
+    <p>An agent that can fetch files is an agent that can be handed something.
+    Every file Agent Eyes downloads — including the 86 assets in that astro.build
+    run — is inspected before it is handed back, and the result is printed out
+    loud, because silence reads as skipped.</p>
+
+    <div class="term">
+      <div class="term-bar"><i></i><i></i><i></i><span>agent-eyes get</span></div>
+<pre><span class="p">$</span> agent-eyes get https://astro.build/favicon.svg \
+                  https://raw.githubusercontent.com/python/cpython/main/README.rst --out ./dl
+
+  <b>⬇  2 of 2 file(s)  →  dl</b>
+
+    <span class="g">✓</span> favicon.svg                              image/svg+xml                 1K
+    <span class="g">✓</span> README.rst                               text/plain                    9K
+
+  <span class="g">✓ checked — every file is what it claims to be. Nothing executable.</span>
+    <span class="c">(no virus scanner installed; `brew install clamav` adds one)</span>
+</pre>
+    </div>
+
+    <p>And when something is wrong, it says so in the same shape. Below is a
+    real scan of two files planted on disk: a shell script named
+    <code>.png</code>, and an SVG carrying a <code>&lt;script&gt;</code> tag
+    that would run the moment anything opened it in a browser.</p>
+
+    <div class="term">
+      <div class="term-bar"><i></i><i></i><i></i><span>agent-eyes scan</span></div>
+<pre><span class="p">$</span> agent-eyes scan ./risky
+
+  <b>⬇  2 of 2 file(s)  →  risky</b>
+
+    <span class="r">✗</span> brand-kit.png.quarantined                text/x-script                18B
+        · claims to be .png but the bytes are an executable (text/x-script)
+        · this file is executable code
+        · quarantined — renamed .quarantined, cannot execute
+    <span class="r">✗</span> logo.svg.quarantined                     image/svg+xml               115B
+        · SVG carries script, event handlers, or an external entity
+        · quarantined — renamed .quarantined, cannot execute
+
+  <span class="r">✗ checked — something dangerous was found and made inert. Read the notes above.</span>
+</pre>
+    </div>
+
+    <div class="cards">
+      <article>
+        <span class="n">Renamed, not deleted</span>
+        <p>Dangerous files get <code>.quarantined</code> appended and their
+        execute bit stripped. Nothing vanishes behind your back — you can still
+        look at what someone tried to hand you.</p>
+      </article>
+      <article>
+        <span class="n">Bytes over names</span>
+        <p>What the file really is, versus what the extension claimed. That
+        mismatch is the whole trick, and it is the first thing checked.</p>
+      </article>
+      <article>
+        <span class="n">Archives that escape</span>
+        <p>Zips with entries pointing outside the folder you unpack them into
+        are caught before extraction, not after.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ screen -->
+<section class="sec" id="screen">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">screen · record · describe</p>
+      <h2>Not just the web — the screen in front of you</h2>
+    </div>
+
+    <p>A headless browser cannot reach a native app, a logged-in desktop
+    session, or the thing you are pointing at right now. So Agent Eyes also
+    captures the display, and can lay a labelled coordinate grid over any image
+    so an agent has something to aim at.</p>
+
+    <figure class="plate">
+      <img src="img/grid.jpg" width="1600" height="656" loading="lazy"
+           alt="The same Astro capture with a coordinate grid drawn over it: fine lines every 100 pixels, heavy magenta lines every 500, each heavy intersection labelled with its x,y position.">
+      <figcaption>
+        <span class="f">agent-eyes grid capture.png --step 100</span>
+        <span class="d">heavy line and label every 500px</span>
+      </figcaption>
+    </figure>
+
+    <div class="term">
+      <div class="term-bar"><i></i><i></i><i></i><span>on your own display</span></div>
+<pre><span class="p">$</span> agent-eyes screen --grid              <span class="c"># a shot, plus a coordinate copy</span>
+<span class="p">$</span> agent-eyes screen --window            <span class="c"># click the window you mean</span>
+<span class="p">$</span> agent-eyes screen --region 0,0,1440,900
+
+<span class="p">$</span> agent-eyes record --seconds 8         <span class="c"># film it, then cut it into stills</span>
+<span class="p">$</span> agent-eyes frames demo.mp4 --count 6
+
+<span class="p">$</span> agent-eyes describe shots/*.png       <span class="c"># a local model looks, so Claude doesn't</span>
+</pre>
+    </div>
+
+    <div class="note">
+      <p><span class="lbl">Why describe exists</span>Reading thirty screenshots
+      costs thirty screenshots' worth of context. <code>describe</code> hands
+      them to a vision model running on your own machine and returns
+      sentences — free, and small enough that an agent can look at a whole
+      recording instead of one frame per turn.</p>
+    </div>
+
+    <div class="note warn">
+      <p><span class="lbl">One permission, and only one</span>Screen Recording.
+      Agent Eyes cannot send input — no clicks, no keystrokes — so it has no use
+      for Accessibility and never asks for it.</p>
+      <p><code>agent-eyes setup</code> does not tell you to go find System
+      Settings. It opens the pane, names the single row to switch on, and then
+      proves the permission works by taking a real screenshot with it.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ ladder -->
+<section class="sec" id="ladder">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">It doesn't say no</p>
+      <h2>When a page fights back, it climbs</h2>
+    </div>
+
+    <p>A tool that returns "blocked" has handed the problem back with nothing
+    attached. Agent Eyes works down an ordered list instead, cheapest and most
+    autonomous first, and <strong>verifies every rung against the extraction
+    rather than the status code</strong> — a challenge page returns HTTP 200 all
+    day long.</p>
+
+    <div class="ladder">
+      <div><span class="r">stealth</span><span class="t">Headless stealth browser with a real fingerprint</span></div>
+      <div><span class="r">stealth+cloudflare</span><span class="t">Stealth browser, waiting out interstitial challenges</span></div>
+      <div><span class="r">real-chrome</span><span class="t">Your actual Chrome build rather than bundled Chromium</span></div>
+      <div><span class="r">agent-profile</span><span class="t">Persistent Agent Eyes profile — reuses logins you granted before</span></div>
+      <div><span class="r">attach</span><span class="t">Attach to the browser you already have open (<code>--cdp</code>)</span></div>
+      <div><span class="r">hybrid</span><span class="t">Visible window — you clear the gate, Agent Eyes captures the rest</span></div>
+    </div>
+
+    <p>A rung counts as failed if the extraction looks wrong: a known block
+    marker in the title or body, fewer than twelve visible elements, or no
+    colours resolved at all. Only when all of them are exhausted does it stop —
+    and even then it is a handoff, not a failure.</p>
+
+    <div class="term">
+      <div class="term-bar"><i></i><i></i><i></i><span>exit 75 — a handoff</span></div>
+<pre><span class="p">$</span> agent-eyes see https://app.example.com/pricing
+
+  <b>Not blocked — just needs you for one step.</b>
+
+  Why: block marker: 'just a moment'
+  Do:  No path reached the real page. Two things that work: run
+       `agent-eyes see https://app.example.com/pricing --hybrid` to clear it by
+       hand once, or, if it is already open on screen, `agent-eyes screen
+       --window` to capture it from your display instead.
+
+  Tried:
+    · stealth              block marker: 'just a moment'
+    · stealth+cloudflare   block marker: 'just a moment'
+    · real-chrome          page nearly empty (3 visible elements)
+    · agent-profile        page nearly empty (3 visible elements)
+
+<span class="c">$ echo $?</span>
+<span class="w">75</span>
+</pre>
+    </div>
+
+    <p>Seventy-five is the convention: not a crash, not a refusal — a specific,
+    small thing only a person can do. Clear it once by hand and the session is
+    saved into the profile, so the next run climbs no further than the first
+    rung.</p>
+  </div>
+</section>
+
+<!-- ============================================================ commands -->
+<section class="sec" id="commands">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">The whole surface</p>
+      <h2>Twelve commands</h2>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+          <tr><td class="cmd">agent-eyes see URL</td><td class="what">Look at a web page: screenshots, design tokens, assets, UI anatomy.</td></tr>
+          <tr><td class="cmd">agent-eyes screen</td><td class="what">Capture the screen — a display, a region, or a window you pick.</td></tr>
+          <tr><td class="cmd">agent-eyes grid IMAGE</td><td class="what">Overlay a coordinate grid on an image so an agent can aim clicks.</td></tr>
+          <tr><td class="cmd">agent-eyes record</td><td class="what">Film the screen, then break it into frames you can actually read.</td></tr>
+          <tr><td class="cmd">agent-eyes frames VIDEO</td><td class="what">Pull stills out of any video — a recording, or something you downloaded.</td></tr>
+          <tr><td class="cmd">agent-eyes describe IMAGES</td><td class="what">Have a local model look at images so Claude does not have to.</td></tr>
+          <tr><td class="cmd">agent-eyes get URLS</td><td class="what">Download files, then check what actually arrived.</td></tr>
+          <tr><td class="cmd">agent-eyes scan PATH</td><td class="what">Check files already on disk — one file or a whole directory.</td></tr>
+          <tr><td class="cmd">agent-eyes doctor</td><td class="what">What can this machine actually see and do, right now.</td></tr>
+          <tr><td class="cmd">agent-eyes setup</td><td class="what">Grant the permissions Agent Eyes needs — one pane at a time, verified.</td></tr>
+          <tr><td class="cmd">agent-eyes models</td><td class="what">See which local models are available, and pick one.</td></tr>
+          <tr><td class="cmd">agent-eyes install-browsers</td><td class="what">Download the browser engines Agent Eyes drives.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p><code>see</code> takes an <code>--intent</code> —
+    <code>quick</code>, <code>clone</code>, <code>brand</code>,
+    <code>design</code>, <code>responsive</code> or <code>full</code> — which
+    picks the capture recipe rather than making you name breakpoints and
+    themes. Every command takes <code>--json</code>.</p>
+
+    <div class="term">
+      <div class="term-bar"><i></i><i></i><i></i><span>agent-eyes doctor</span></div>
+<pre><span class="p">$</span> agent-eyes doctor
+
+  web vision     <span class="g">✓</span> chromium launches
+  screen vision  <span class="g">✓</span> screencapture
+  acting         <span class="g">✓</span> spooky is installed — it can act on what you see
+  image tools    <span class="g">✓</span> imagemagick   <span class="g">✓</span> ffmpeg
+  file checks    <span class="g">✓</span> type · executables · scripts · archives   (structural checks only)
+      fix clamav: brew install clamav — adds a virus scanner to the download checks (the structural checks run either way)
+</pre>
+    </div>
+
+    <p><code>doctor</code> launches a browser rather than importing one. A stale
+    install passes the import and fails the launch, and that is exactly the bug
+    class this tool exists to stop repeating.</p>
+  </div>
+</section>
+
+<!-- ============================================================ install -->
+<section class="sec" id="install">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Arriving, and leaving</p>
+      <h2>Clone it, run one script, and delete it just as easily</h2>
+    </div>
+
+    <p>Everything lands in a virtualenv inside the folder you cloned. Nothing
+    touches your system Python.</p>
+
+    <div class="term">
+      <div class="term-bar"><i></i><i></i><i></i><span>./install.sh</span></div>
+<pre><span class="p">$</span> git clone https://github.com/Jumpsy/agent-eyes.git
+<span class="p">$</span> cd agent-eyes &amp;&amp; ./install.sh
+
+  <b>Agent Eyes</b>
+  <span class="g">✓</span> Python 3.12.7
+  <span class="g">✓</span> virtualenv ready
+
+  Installing (this pulls a browser engine, so give it a minute)…
+  <span class="g">✓</span> agent-eyes installed
+  <span class="g">✓</span> browser engine ready
+  <span class="g">✓</span> skill linked into ~/.claude/skills — Claude Code will pick it up next start
+  <span class="g">✓</span> agent-eyes linked into ~/.local/bin
+
+  Done. Two things worth running now:
+
+      agent-eyes doctor    what this machine can see and do
+      agent-eyes setup     grant Screen Recording — the one permission it needs
+</pre>
+    </div>
+
+    <p>And the other direction, which matters more than it usually gets to.
+    Most uninstallers leave three things behind: a state directory nobody
+    mentioned, a symlink on your <code>PATH</code>, and several hundred
+    megabytes of browser engine.</p>
+
+    <div class="term">
+      <div class="term-bar"><i></i><i></i><i></i><span>./uninstall.sh</span></div>
+<pre><span class="p">$</span> ./uninstall.sh
+
+  <b>Removing Agent Eyes.</b>
+
+  This will delete:
+    ~/.agent-eyes  (captures, settings, browser profile)
+    ~/agent-eyes/.venv  (the Python install)
+    ~/.local/bin/agent-eyes
+    ~/.claude/skills/agent-eyes  (the Claude Code skill)
+
+  It will NOT touch this folder itself, or any captures you moved elsewhere.
+
+  Heads up: ~/.agent-eyes/captures holds 4 captures (612M). Copy anything you want first.
+
+  Go ahead? [y/N] <b>y</b>
+
+  <span class="g">✓ removed</span> ~/.agent-eyes
+  <span class="g">✓ removed</span> ~/.local/bin/agent-eyes
+  <span class="g">✓ removed</span> ~/.claude/skills/agent-eyes
+  <span class="g">✓ removed</span> ~/agent-eyes/.venv
+
+  The browser engines are 1.1G, in ~/Library/Caches/ms-playwright.
+  That cache is shared with anything else here that uses Playwright.
+
+  Remove them too? [y/N] <b>n</b>
+  <span class="c">· left the browser engines alone — remove them later with: rm -rf "~/Library/Caches/ms-playwright"</span>
+
+  Done. To remove the last of it:
+
+      rm -rf "~/agent-eyes"
+</pre>
+    </div>
+
+    <p>The symlinks are checked before they are removed — if one points at a
+    different checkout, it is left alone and said so. The Playwright cache is
+    its own question with its own answer, because other software on your
+    machine is using the same folder. <code>--yes</code> skips both prompts.</p>
+  </div>
+</section>
+
+<!-- ============================================================ spooky -->
+<section class="sec" id="hands">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">The other half</p>
+      <h2>Eyes only. Hands are a separate decision.</h2>
+    </div>
+
+    <p>Agent Eyes looks and never touches, and that is deliberate: plenty of
+    people want an agent that can see a website without one that can operate
+    their machine, and bundling the two means granting a permission for a
+    capability nobody asked for.</p>
+
+    <p>If you do want the other half, it is its own tool.
+    <a href="https://github.com/Jumpsy/spooky-action"><strong>Spooky
+    Action</strong></a> gives an agent hands on a Mac without giving it your
+    mouse — it presses elements through the accessibility layer instead of
+    clicking coordinates, draws a pointer so you can watch it work, and gives
+    the screen back the instant you move your own mouse.</p>
+
+    <div class="term">
+      <div class="term-bar"><i></i><i></i><i></i><span>two halves</span></div>
+<pre><span class="p">$</span> agent-eyes screen --grid        <span class="c"># see it</span>
+<span class="p">$</span> spooky press Safari 27          <span class="c"># act on it</span>
+</pre>
+    </div>
+
+    <p><code>agent-eyes doctor</code> tells you whether it is installed. Neither
+    tool needs the other.</p>
+  </div>
+</section>
+
+<!-- ============================================================ before -->
+<section class="sec" id="before">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Before you start</p>
+      <h2>Three honest things</h2>
+    </div>
+
+    <div class="cards">
+      <article>
+        <span class="n">It is early</span>
+        <p>Version 0.1.0, built in the open. It does what this page shows, and
+        the rough edges are real ones. Issues welcome.</p>
+      </article>
+      <article>
+        <span class="n">Captures get large</span>
+        <p>A full-page shot of a marketing site runs to tens of megabytes.
+        Captures live in <code>~/.agent-eyes/captures</code>, and
+        <code>uninstall.sh</code> tells you how big that is before it removes
+        anything.</p>
+      </article>
+      <article>
+        <span class="n">Look at what you point it at</span>
+        <p>Screenshots of your own display contain whatever is on your display.
+        Check a capture before you hand it to a model or paste it anywhere.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p class="fmark">👁 Agent Eyes</p>
+    <p>MIT · by Jumpsy · real vision for an AI agent</p>
+    <nav>
+      <a href="https://github.com/Jumpsy/agent-eyes">Repository</a>
+      <a href="https://github.com/Jumpsy/agent-eyes/issues">Issues</a>
+      <a href="https://github.com/Jumpsy/spooky-action">Spooky Action</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>
