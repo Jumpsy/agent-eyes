@@ -1,0 +1,21 @@
+# The install script builds into here. It is machine-specific and large.
+.venv/
+build/
+dist/
+*.egg-info/
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Compiled overlay + accessibility binaries — install.sh rebuilds them.
+agent_eyes/overlay/*.o
+*.dSYM/
+
+# Capture output, if anyone runs the tool from inside the checkout.
+out/
+captures/
+
+.DS_Store
